@@ -3,16 +3,24 @@ using UnityEngine.SceneManagement;
 using UnityEngine;
 using TMPro;
 
+
 public class SnakeGame : MonoBehaviour
 {
     [Header("UI")]
     public TextMeshProUGUI scoreText;
     public TextMeshProUGUI gameOverText;
 
+
     [Header("Settings")]
     public int gridSize = 20;          // 20 x 20 playfield
     public float moveInterval = 0.12f; // seconds per step (lower = faster)
     public string nextSceneName = "MiddleRoom";
+
+
+    [Header("Reward")]
+    [Tooltip("Coins per point, paid once when the run ends.")]
+    public int coinsPerPoint = 5;
+
 
     // Colors
     public Color headColor = new Color(0.2f, 1f, 0.2f);
@@ -20,21 +28,28 @@ public class SnakeGame : MonoBehaviour
     public Color foodColor = Color.red;
     public Color wallColor = new Color(0.3f, 0.3f, 0.35f);
 
+
     Sprite squareSprite;
     Transform snakeParent;
+
 
     List<Vector2Int> snakePositions = new List<Vector2Int>();
     List<GameObject> snakeObjects = new List<GameObject>();
 
+
     GameObject foodObject;
     Vector2Int foodPosition;
+
 
     Vector2Int direction = Vector2Int.right;
     Vector2Int nextDirection = Vector2Int.right;
 
+
     float timer;
     int score;
+    int paidCoins;
     bool isGameOver;
+
 
     void Start()
     {
@@ -43,6 +58,7 @@ public class SnakeGame : MonoBehaviour
         snakeParent = new GameObject("Snake").transform;
         StartGame();
     }
+
 
     // Makes a 1x1 white sprite in code so no art is needed
     void CreateSquareSprite()
@@ -53,6 +69,7 @@ public class SnakeGame : MonoBehaviour
         tex.filterMode = FilterMode.Point;
         squareSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
     }
+
 
     GameObject CreateBlock(string name, Vector2 pos, Color color, int sortingOrder, Transform parent = null)
     {
@@ -66,6 +83,7 @@ public class SnakeGame : MonoBehaviour
         sr.sortingOrder = sortingOrder;
         return obj;
     }
+
 
     // Draws a ring of wall blocks around the play area
     void CreateBorder()
@@ -86,10 +104,12 @@ public class SnakeGame : MonoBehaviour
         }
     }
 
+
     Vector2 GridToWorld(Vector2Int g)
     {
         return new Vector2(g.x + 0.5f, g.y + 0.5f);
     }
+
 
     void StartGame()
     {
@@ -99,11 +119,14 @@ public class SnakeGame : MonoBehaviour
         snakePositions.Clear();
         if (foodObject != null) Destroy(foodObject);
 
+
         score = 0;
+        paidCoins = 0;
         isGameOver = false;
         timer = 0f;
         direction = Vector2Int.right;
         nextDirection = Vector2Int.right;
+
 
         // Start with 3 segments in the middle
         for (int i = 0; i < 3; i++)
@@ -112,9 +135,11 @@ public class SnakeGame : MonoBehaviour
         }
         RebuildSnakeVisuals();
 
+
         SpawnFood();
         UpdateUI();
     }
+
 
     void Update()
     {
@@ -125,7 +150,9 @@ public class SnakeGame : MonoBehaviour
             return;
         }
 
+
         HandleInput();
+
 
         timer += Time.deltaTime;
         if (timer >= moveInterval)
@@ -134,6 +161,7 @@ public class SnakeGame : MonoBehaviour
             Step();
         }
     }
+
 
     void HandleInput()
     {
@@ -148,11 +176,13 @@ public class SnakeGame : MonoBehaviour
             nextDirection = Vector2Int.right;
     }
 
+
     void Step()
     {
         direction = nextDirection;
         Vector2Int newHead = snakePositions[0] + direction;
         int half = gridSize / 2;
+
 
         // Wall collision
         if (newHead.x < -half || newHead.x >= half || newHead.y < -half || newHead.y >= half)
@@ -161,7 +191,9 @@ public class SnakeGame : MonoBehaviour
             return;
         }
 
+
         bool ateFood = newHead == foodPosition;
+
 
         // Self collision (the tail will move away, so ignore it unless we're growing)
         int checkCount = ateFood ? snakePositions.Count : snakePositions.Count - 1;
@@ -174,8 +206,10 @@ public class SnakeGame : MonoBehaviour
             }
         }
 
+
         // Move: add new head
         snakePositions.Insert(0, newHead);
+
 
         if (ateFood)
         {
@@ -189,13 +223,16 @@ public class SnakeGame : MonoBehaviour
             snakePositions.RemoveAt(snakePositions.Count - 1);
         }
 
+
         RebuildSnakeVisuals();
     }
+
 
     void RebuildSnakeVisuals()
     {
         foreach (GameObject obj in snakeObjects) Destroy(obj);
         snakeObjects.Clear();
+
 
         for (int i = 0; i < snakePositions.Count; i++)
         {
@@ -205,10 +242,12 @@ public class SnakeGame : MonoBehaviour
         }
     }
 
+
     void SpawnFood()
     {
         int half = gridSize / 2;
         List<Vector2Int> freeCells = new List<Vector2Int>();
+
 
         for (int x = -half; x < half; x++)
             for (int y = -half; y < half; y++)
@@ -217,23 +256,47 @@ public class SnakeGame : MonoBehaviour
                 if (!snakePositions.Contains(cell)) freeCells.Add(cell);
             }
 
+
         if (freeCells.Count == 0) { GameOver(); return; } // You won!
 
+
         foodPosition = freeCells[Random.Range(0, freeCells.Count)];
+
 
         if (foodObject != null) Destroy(foodObject);
         foodObject = CreateBlock("Food", GridToWorld(foodPosition), foodColor, 1);
     }
 
+
     void GameOver()
     {
         isGameOver = true;
+
+
+        // Paid once, here — awarding per point as you eat would let a player
+        // farm coins without ever finishing a run.
+        paidCoins = MinigameReward.Pay(score * coinsPerPoint);
+
+
         UpdateUI();
     }
+
 
     void UpdateUI()
     {
         if (scoreText != null) scoreText.text = "Score: " + score;
-        if (gameOverText != null) gameOverText.gameObject.SetActive(isGameOver);
+
+
+        if (gameOverText != null)
+        {
+            gameOverText.gameObject.SetActive(isGameOver);
+
+
+            if (isGameOver)
+            {
+                gameOverText.text =
+                    $"Game over\nScore {score} · {MinigameReward.Describe(paidCoins)}";
+            }
+        }
     }
 }

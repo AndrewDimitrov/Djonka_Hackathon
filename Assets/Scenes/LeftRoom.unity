@@ -226,6 +226,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnergyManager
   maxEnergy: 100
   currentEnergy: 100
+  lightConsumption: 0.11
+  lightInterval: 2
   energyFill: {fileID: 1574088279}
   energyText: {fileID: 0}
 --- !u!1 &365166379
@@ -1720,7 +1722,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed084f98cd13bd448a98858fddc70976, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Appliance
-  applianceName: Fridge
+  applianceName: Old Fridge
   price: 100
   energyCost: 5
   interval: 10
@@ -1729,7 +1731,7 @@ MonoBehaviour:
   hoverBrightness: 0.8
   offBrightness: 0.4
   hasUpgrade: 1
-  upgradeName: New Fridge
+  upgradeName: Modern Fridge
   upgradePrice: 200
   upgradeEnergyCost: 3
   upgradeTileSwaps:
@@ -2802,7 +2804,7 @@ MonoBehaviour:
   isOn: 1
   tilemap: {fileID: 0}
   hoverBrightness: 0.8
-  offBrightness: 0.6
+  offBrightness: 0.4
   hasUpgrade: 1
   upgradeName: Modern Microwave
   upgradePrice: 40
@@ -4556,7 +4558,7 @@ MonoBehaviour:
   isOn: 1
   tilemap: {fileID: 0}
   hoverBrightness: 0.8
-  offBrightness: 0.6
+  offBrightness: 0.4
   hasUpgrade: 1
   upgradeName: Modern Oven
   upgradePrice: 150
@@ -4664,7 +4666,7 @@ MonoBehaviour:
   hoverBrightness: 0.8
   offBrightness: 0.4
   hasUpgrade: 1
-  upgradeName: New Fridge
+  upgradeName: Modern Fridge
   upgradePrice: 100
   upgradeEnergyCost: 2
   upgradeTileSwaps:

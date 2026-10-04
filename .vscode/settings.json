@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Djonka_test-8034d853177b67d1fbebc54038bfb81f5d6f3c0b.slnx"
+    "dotnet.defaultSolution": "Djonka_Hackathon-main-main.slnx"
 }

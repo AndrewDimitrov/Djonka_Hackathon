@@ -12,22 +12,33 @@ public class EnergyManager : MonoBehaviour
     // Remembers the energy between scenes (-1 = not set yet).
     private static float savedEnergy = -1f;
 
+    // Timer for the constant light consumption (static so it keeps counting between rooms).
+    private static float lightTimer;
+
     // Makes sure the saved value is cleared every time you press Play in the editor.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticsOnPlay()
     {
         savedEnergy = -1f;
+        lightTimer = 0f;
     }
 
     /// <summary>Call this when starting a NEW game so the energy goes back to full.</summary>
     public static void ResetSavedEnergy()
     {
         savedEnergy = -1f;
+        lightTimer = 0f;
     }
 
     [Header("Energy")]
     [SerializeField] private float maxEnergy = 100f;
     [SerializeField] private float currentEnergy = 100f;
+
+    [Header("Constant light consumption")]
+    [Tooltip("Energy the house lights use all the time...")]
+    [SerializeField] private float lightConsumption = 2f;
+    [Tooltip("...every this many seconds.")]
+    [SerializeField] private float lightInterval = 5f;
 
     [Header("UI (optional)")]
     [SerializeField] private Image energyFill;   // UI Image with Image Type = Filled
@@ -41,10 +52,24 @@ public class EnergyManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);   // removes only this extra script, not the whole GameObject
             return;
         }
         Instance = this;
+    }
+
+    private void Update()
+    {
+        if (Instance != this) return;
+        if (IsPaused || lightInterval <= 0f || lightConsumption <= 0f) return;
+
+        lightTimer += Time.deltaTime;
+
+        while (lightTimer >= lightInterval)
+        {
+            lightTimer -= lightInterval;
+            Drain(lightConsumption);
+        }
     }
 
     private void Start()
@@ -52,6 +77,15 @@ public class EnergyManager : MonoBehaviour
         // First time: start full. Later scenes: continue from the saved value.
         if (savedEnergy < 0f) savedEnergy = maxEnergy;
         currentEnergy = Mathf.Clamp(savedEnergy, 0f, maxEnergy);
+
+        // If the bar was not assigned in the Inspector, try to find an object named "EnergyBar".
+        if (energyFill == null)
+        {
+            GameObject bar = GameObject.Find("EnergyBar");
+            if (bar != null) energyFill = bar.GetComponent<Image>();
+        }
+        if (energyFill == null)
+            Debug.LogWarning("EnergyManager on '" + name + "': Energy Fill is not assigned, so the bar can't move.", this);
 
         SetupRectangularBar();
 
